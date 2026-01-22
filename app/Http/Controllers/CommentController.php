@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Comment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class CommentController extends Controller
 {
@@ -47,12 +48,9 @@ class CommentController extends Controller
 
         $comment = Comment::where('post_id', $postId)->findOrFail($id);
 
-        if($comment->user_id != Auth::user()->id || Auth::user()->subscription != 'premium'){
-            return response()->json(['error' => 'Unauthorized'], 401, ['X-Header-One' => 'Header Value']);
-        }
+        Gate::authorize('update', $comment);
         $comment->content = $request->content;
         $comment->save();
-
         return Comment::findOrFail($comment->id);
     }
 
@@ -65,10 +63,7 @@ class CommentController extends Controller
     public function delete($postId,$id)
     {
         $comment = Comment::where('post_id', $postId)->findOrFail($id);
-        if($comment->user_id != Auth::user()->id || Auth::user()->subscription != 'premium'){
-            return response()->json(['error' => 'Unauthorized'], 401, ['X-Header-One' => 'Header Value']);
-        }
-
+        Gate::authorize('delete', $comment);
         $comment->delete();
         return response()->json([
             'message' => 'comment deleted',
